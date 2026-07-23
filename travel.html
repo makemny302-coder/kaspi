@@ -6,10 +6,10 @@
 <title>Block Blast</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
-html,body{width:100%;height:100%;overflow:hidden;touch-action:none;background:#1a0808;}
-body{display:flex;flex-direction:column;align-items:center;}
-#hdr{width:100%;display:flex;align-items:center;padding:14px 16px 6px;gap:10px;flex-shrink:0;}
-#backBtn{width:36px;height:36px;background:rgba(255,255,255,.13);border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px;color:#fff;line-height:1;}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a0808;}
+body{display:flex;flex-direction:column;align-items:center;touch-action:none;}
+#hdr{width:100%;display:flex;align-items:center;padding:14px 16px 6px;gap:10px;flex-shrink:0;position:relative;z-index:60;}
+#backBtn{width:44px;height:44px;background:rgba(255,255,255,.13);border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:26px;color:#fff;line-height:1;touch-action:manipulation;-webkit-touch-callout:none;position:relative;z-index:61;}
 #score-el{flex:1;text-align:center;font-size:48px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1;font-family:-apple-system,sans-serif;}
 #hdr-r{width:36px;flex-shrink:0;}
 #gc{display:block;border-radius:14px;flex-shrink:0;margin-top:6px;}
@@ -469,8 +469,8 @@ function drawTray(){
 }
 
 // Отдельный canvas для перетаскиваемой фигуры — крупнее, приподнята
-const DRAG_SCALE=0.95; // чуть меньше обычного при перетаскивании
-const DRAG_LIFT=28;    // пикселей вверх от пальца
+const DRAG_SCALE=0.95;
+const DRAG_LIFT=()=>Math.max(48, CS*1.6); // поднимаем на ~1.6 клетки вверх от пальца
 
 function drawDragged(){
   const W=window.innerWidth,H=window.innerHeight;
@@ -482,7 +482,7 @@ function drawDragged(){
   const pw=b.w*cs2,ph=b.h*cs2;
   // центрируем фигуру горизонтально по пальцу, поднимаем вверх
   const ox=drag.px-b.c0*cs2-pw/2;
-  const oy=drag.py-b.r0*cs2-ph/2-DRAG_LIFT;
+  const oy=drag.py-b.r0*cs2-ph/2-DRAG_LIFT();
   ctx_shadow(dx,3,4,'rgba(0,0,0,0.5)');
   for(const[dc,dr]of sh)blk(dx,ox+dc*cs2,oy+dr*cs2,cs2,cl,.95);
   ctx_shadow(dx,0,0,'transparent');
@@ -493,7 +493,7 @@ function ctx_shadow(ctx,blur,oy,col){ctx.shadowBlur=blur;ctx.shadowOffsetY=oy;ct
 function getGhost(){
   if(!GCR)GCR=gcEl.getBoundingClientRect();
   const b=bbox(drag.shape);
-  const lx=drag.px-GCR.left,ly=drag.py-GCR.top-DRAG_LIFT;
+  const lx=drag.px-GCR.left,ly=drag.py-GCR.top-DRAG_LIFT();
   return{col:Math.round(lx/CS-b.c0-(b.w-1)/2),row:Math.round(ly/CS-b.r0-(b.h-1)/2)};
 }
 
@@ -506,11 +506,12 @@ function trayCS(i){
 }
 
 function hitTray(px,py){
-  // хитрей: смотрим по всей нижней части экрана
+  // вся нижняя зона — 70px выше канваса трея и до самого низа
   const r=tcEl.getBoundingClientRect();
-  if(py<r.top-50||py>r.bottom+24)return -1;
+  if(py<r.top-70)return -1;
   const sw=Math.floor(window.innerWidth/3);
-  return Math.min(2,Math.max(0,Math.floor(px/sw)));
+  const i=Math.min(2,Math.max(0,Math.floor(px/sw)));
+  return pieces[i]?i:-1;
 }
 
 // ═══════════════ MAIN LOOP ═══════════════
@@ -547,6 +548,8 @@ function loop(){
 // ═══════════════ INPUT ═══════════════
 function onDown(e){
   if(dead)return;
+  // не реагируем если тап на кнопке назад
+  if(e.target&&e.target.closest('#backBtn'))return;
   try{AC();}catch(_){}
   e.preventDefault();
   const pt=e.touches?e.touches[0]:e;
@@ -554,7 +557,7 @@ function onDown(e){
   if(si<0||!pieces[si])return;
   drag.on=true;drag.pi=si;drag.shape=pieces[si];drag.color=pCol[si];
   drag.px=pt.clientX;drag.py=pt.clientY;
-  GCR=gcEl.getBoundingClientRect(); // обновить кеш
+  GCR=gcEl.getBoundingClientRect();
   sPick();if(navigator.vibrate)navigator.vibrate(8);
 }
 function onMove(e){
@@ -579,6 +582,12 @@ document.addEventListener('mousedown',onDown);
 document.addEventListener('mousemove',onMove);
 document.addEventListener('mouseup',onUp);
 
+document.getElementById('backBtn').addEventListener('touchend',function(e){
+  e.stopPropagation();
+  e.preventDefault();
+  if(window.parent&&window.parent!==window)window.parent.postMessage('goBack','*');
+  else history.back();
+},{passive:false});
 document.getElementById('backBtn').addEventListener('click',function(e){
   e.stopPropagation();
   if(window.parent&&window.parent!==window)window.parent.postMessage('goBack','*');
