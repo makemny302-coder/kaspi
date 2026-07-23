@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>Kaspi.kz</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    #preview {
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .doc-img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale3d(1,1,1);
+      transition: opacity .18s ease;
+      will-change: transform, opacity;
+      transform-origin: 0 0;
+      user-select: none;
+      -webkit-user-drag: none;
+      display: block;
+      max-width: none;
+      max-height: none;
+    }
+    .doc-img.is-ready { opacity: 1; }
+    .doc-img.no-anim  { transition: none !important; }
+
+    .preview-skeleton {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease;
+    }
+    .preview-skeleton.is-on {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .preview-sk-card {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 12px;
+      bottom: 12px;
+      border-radius: 12px;
+      background: #ECECF1;
+      overflow: hidden;
+    }
+
+    .preview-sk-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -55%;
+      height: 100%;
+      width: 55%;
+      background: linear-gradient(
+        90deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,.55) 50%,
+        rgba(255,255,255,0) 100%
+      );
+      transform: skewX(-15deg);
+      animation: sk-shimmer 1.05s ease-in-out infinite;
+    }
+
+    @keyframes sk-shimmer {
+      0%   { left: -55%; }
+      100% { left: 110%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .preview-sk-card::after { animation: none; display: none; }
+      .doc-img { transition: none; opacity: 1; }
+    }
+
+    .rekvizit li { position: relative; }
+
+    .copy-icon {
+      width: 24px !important;
+      height: 24px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .static-rek {
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- QR MODAL -->
+  <div id="qrOverlay" class="qr-overlay" aria-hidden="true">
+    <div class="qr-backdrop" id="qrBackdrop"></div>
+    <div class="qr-sheet" role="dialog" aria-modal="true" aria-label="Паспорт гражданина РК">
+      <button class="qr-close" id="qrClose" aria-label="Закрыть">×</button>
+      <div class="qr-sheet-header">
+        <h2>Паспорт гражданина РК</h2>
+      </div>
+      <div class="qr-sheet-body">
+        <p class="qr-instruction">Покажите QR-код сотруднику</p>
+        <div class="qr-image-wrap">
+          <img src="./qr (1).png" alt="QR-код" class="qr-image">
+        </div>
+        <p class="qr-or">или скажите код</p>
+        <p class="qr-code">066710</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="container">
+    <div class="header">
+      <div class="title">
+        <img src="./arrow.png" alt="" class="back-icon">
+        <h1 class="text-title">Паспорт гражданина РК</h1>
+      </div>
+
+      <div class="tab">
+        <div class="btntab">
+          <div class="indicator"></div>
+          <input type="radio" id="tab-btn-1" name="tab-btn" checked>
+          <label for="tab-btn-1">Документ</label>
+
+          <input type="radio" id="tab-btn-2" name="tab-btn">
+          <label for="tab-btn-2">Реквизиты</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: ДОКУМЕНТ -->
+    <div id="doc" class="tab-content active">
+      <div class="middle">
+        <div class="img-upload">
+          <div id="upload-container">
+            <div id="preview" aria-label="Предпросмотр документа">
+              <div id="previewSk" class="preview-skeleton" aria-hidden="true">
+                <div class="preview-sk-card"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="btnfooter" id="docbtn">
+            <button id="btnftr1">
+              <img src="./qr.png" alt="" class="qrbtn">
+              Предъявить документ
+            </button>
+
+            <button id="btnftr2" class="share" style="margin-bottom: 20px;">
+              <img src="./upload.png" alt="" class="uploadbtn">
+              Отправить документ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: РЕКВИЗИТЫ -->
+    <div id="req" class="tab-content">
+      <ul class="rekvizit">
+        <li>
+          <span class="atritem">Фамилия</span>
+          <span class="rekitem static-rek">Вватсон Аббас Руська Руслана</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Имя</span>
+          <span class="rekitem static-rek">Пасадэна Гинези Генези Гитлер Ребельс</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Отчество</span>
+          <span class="rekitem static-rek">Мусалини Алах Тайта Махмудтович</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">ИИН</span>
+          <span class="rekitem static-rek">с888он</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Дата рождения</span>
+          <span class="rekitem static-rek">20.09.1979</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Номер паспорта</span>
+          <span class="rekitem static-rek">240-013</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Дата выдачи</span>
+          <span class="rekitem static-rek">25.07.2015</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Срок действия</span>
+          <span class="rekitem static-rek">25.07.2030</span>
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+      </ul>
+
+      <div class="footer">
+        <div class="btnfooter" id="docbtn" style="margin-bottom: 150px; margin-top: -150px;">
+          <button id="btnftr2" class="share" style="margin-left: auto;">
+            <img src="./upload.png" alt="" class="uploadbtn">
+            Отправить реквизиты
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  if (!window.location.href.includes('spoofer')) {
+    document.addEventListener("DOMContentLoaded", () => {
+
+      // ===== ТАБЫ + ИНДИКАТОР =====
+      const tabBtn1 = document.getElementById("tab-btn-1");
+      const tabBtn2 = document.getElementById("tab-btn-2");
+      const indicator = document.querySelector('.btntab .indicator');
+
+      const doc = document.getElementById("doc");
+      const req = document.getElementById("req");
+
+      function updateIndicator() {
+        if (!indicator) return;
+        indicator.style.transform = tabBtn1.checked ? 'translateX(0%)' : 'translateX(100%)';
+      }
+
+      function setActiveTab() {
+        if (tabBtn1.checked) {
+          doc.classList.add("active");
+          req.classList.remove("active");
+          restoreDocumentIfAny();
+        } else {
+          req.classList.add("active");
+          doc.classList.remove("active");
+          hidePreviewForReq();
+        }
+        updateIndicator();
+      }
+
+      tabBtn1.addEventListener("change", setActiveTab);
+      tabBtn2.addEventListener("change", setActiveTab);
+      updateIndicator();
+
+      // ===== ЗАГРУЗКА + PREVIEW =====
+      const preview = document.getElementById("preview");
+
+      const previewSk = document.getElementById("previewSk");
+      function skOn()  { if (previewSk) previewSk.classList.add('is-on'); }
+      function skOff() { if (previewSk) previewSk.classList.remove('is-on'); }
+
+      function hidePreviewForReq() {
+        const img = preview.querySelector("img");
+        if (img) img.remove();
+        skOff();
+      }
+
+      // ===== KASPI-LIKE VIEWER =====
+      let scale = 1, minScale = 1;
+      const maxScale = 4;
+      let tx = 0, ty = 0, vx = 0, vy = 0, raf = 0;
+      const pointers = new Map();
+      let lastPinchDist = 0;
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function getLocal(e) {
+        const r = preview.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+      function apply(img) {
+        img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale3d(${scale}, ${scale}, 1)`;
+      }
+      function clampPosition(img) {
+        const pw = preview.clientWidth || 1;
+        const ph = preview.clientHeight || 1;
+        const iw = (img.naturalWidth || 1) * scale;
+        const ih = (img.naturalHeight || 1) * scale;
+        if (iw <= pw) { tx = (pw - iw) / 2; }
+        else { tx = clamp(tx, pw - iw, 0); }
+        if (ih <= ph) { ty = 0; }
+        else { ty = clamp(ty, ph - ih, 0); }
+      }
+      function schedule() {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          const img = preview.querySelector("img");
+          if (!img) return;
+          clampPosition(img);
+          apply(img);
+        });
+      }
+      function computeFit(iw, ih) {
+        const pw = preview.clientWidth || 1;
+        const ph = preview.clientHeight || 1;
+        minScale = Math.min(pw / (iw || 1), ph / (ih || 1));
+        if (!isFinite(minScale) || minScale <= 0) minScale = 1;
+        scale = minScale;
+        tx = (pw - (iw || 1) * scale) / 2;
+        ty = 0;
+      }
+      function toImageCoords(px, py) {
+        return { ix: (px - tx) / scale, iy: (py - ty) / scale };
+      }
+      function startGesture() {
+        const img = preview.querySelector("img");
+        if (img) img.classList.add("no-anim");
+      }
+      function endGesture() {
+        const img = preview.querySelector("img");
+        if (img) img.classList.remove("no-anim");
+      }
+      function springBack() {
+        const img = preview.querySelector("img");
+        if (!img) return;
+        clampPosition(img);
+        apply(img);
+      }
+      function inertia() {
+        const img = preview.querySelector("img");
+        if (!img) return;
+        if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) { springBack(); return; }
+        const decay = 0.92;
+        function step() {
+          vx *= decay; vy *= decay;
+          tx += vx * 16; ty += vy * 16;
+          clampPosition(img); apply(img);
+          if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) { springBack(); return; }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+      function bindZoomOnce() {
+        if (preview.dataset.bound === "1") return;
+        preview.dataset.bound = "1";
+
+        preview.addEventListener("pointerdown", (e) => {
+          const img = preview.querySelector("img");
+          if (!img) return;
+          if (previewSk && previewSk.classList.contains('is-on')) return;
+          preview.setPointerCapture(e.pointerId);
+          const p = getLocal(e);
+          pointers.set(e.pointerId, { x: p.x, y: p.y, t: performance.now() });
+          vx = 0; vy = 0; lastPinchDist = 0;
+          startGesture();
+        });
+
+        preview.addEventListener("pointermove", (e) => {
+          const img = preview.querySelector("img");
+          if (!img || !pointers.has(e.pointerId)) return;
+          const now = performance.now();
+          const p = getLocal(e);
+          const prev = pointers.get(e.pointerId);
+          pointers.set(e.pointerId, { x: p.x, y: p.y, t: now });
+          if (pointers.size === 1) {
+            if (scale <= minScale + 0.0001) return;
+            const dx = p.x - prev.x, dy = p.y - prev.y;
+            tx += dx; ty += dy;
+            const dt = Math.max(8, now - prev.t);
+            vx = dx / dt; vy = dy / dt;
+            schedule(); return;
+          }
+          if (pointers.size === 2) {
+            const pts = [...pointers.values()];
+            const a = pts[0], b = pts[1];
+            const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+            const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            if (!lastPinchDist) lastPinchDist = dist;
+            const factor = dist / lastPinchDist;
+            lastPinchDist = dist;
+            const newScale = clamp(scale * factor, minScale, maxScale);
+            const { ix, iy } = toImageCoords(midX, midY);
+            scale = newScale;
+            tx = midX - ix * scale;
+            ty = midY - iy * scale;
+            schedule();
+          }
+        });
+
+        function endPointer(e) {
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) lastPinchDist = 0;
+          if (pointers.size === 0) { endGesture(); inertia(); }
+        }
+        preview.addEventListener("pointerup", endPointer);
+        preview.addEventListener("pointercancel", endPointer);
+
+        preview.addEventListener("wheel", (e) => {
+          const img = preview.querySelector("img");
+          if (!img) return;
+          e.preventDefault();
+          const r = preview.getBoundingClientRect();
+          const cx = e.clientX - r.left, cy = e.clientY - r.top;
+          const zoom = e.deltaY > 0 ? 0.9 : 1.1;
+          const newScale = clamp(scale * zoom, minScale, maxScale);
+          const { ix, iy } = toImageCoords(cx, cy);
+          scale = newScale;
+          tx = cx - ix * scale;
+          ty = cy - iy * scale;
+          springBack();
+        }, { passive: false });
+      }
+
+      function clearPreviewImage() {
+        const old = preview.querySelector("img");
+        if (old) old.remove();
+      }
+
+      async function showImage(src) {
+        skOn();
+        clearPreviewImage();
+        const tmp = new Image();
+        tmp.decoding = "async";
+        tmp.src = src;
+        try { if (tmp.decode) await tmp.decode(); } catch(_e) {}
+        const iw = tmp.naturalWidth || 1;
+        const ih = tmp.naturalHeight || 1;
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        computeFit(iw, ih);
+        const img = document.createElement("img");
+        img.className = "doc-img";
+        img.alt = "";
+        img.src = src;
+        img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale3d(${scale}, ${scale}, 1)`;
+        preview.insertBefore(img, previewSk || null);
+        clampPosition(img);
+        apply(img);
+        bindZoomOnce();
+        requestAnimationFrame(() => img.classList.add("is-ready"));
+        setTimeout(skOff, 140);
+      }
+
+      function restoreDocumentIfAny() {
+        showImage('passport-doc.jpg');
+      }
+
+      tabBtn1.checked = true;
+      setActiveTab();
+
+      // ===== QR MODAL =====
+      const openBtn  = document.querySelector('#btnftr1');
+      const overlay  = document.getElementById('qrOverlay');
+      const closeBtn = document.getElementById('qrClose');
+      const backdrop = document.getElementById('qrBackdrop');
+      const qrCodeEl = document.querySelector('.qr-code');
+
+      function genQrCode(len = 6) {
+        let s = "";
+        for (let i = 0; i < len; i++) s += Math.floor(Math.random() * 10);
+        return s;
+      }
+      function setQrCode() { if (qrCodeEl) qrCodeEl.textContent = genQrCode(6); }
+      setQrCode();
+
+      if (openBtn && overlay) {
+        openBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          setQrCode();
+          overlay.style.display = 'block';
+          setTimeout(() => {
+            overlay.classList.add('open');
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+          }, 10);
+        });
+
+        function closeModal() {
+          overlay.classList.remove('open');
+          overlay.setAttribute('aria-hidden', 'true');
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+          }, 300);
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+        backdrop.addEventListener('click', closeModal);
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+        });
+      }
+
+      // ===== SHARE =====
+      document.querySelectorAll('#btnftr2').forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: "тг:KaspiAdd",
+                text: "переходи",
+                url: window.location.href
+              });
+            } catch (err) {
+              console.log("Ошибка", err);
+            }
+          } else {
+            alert("Ваш браузер не поддерживает данную функцию");
+          }
+        });
+      });
+
+      // ===== BACK =====
+      const backIcon = document.querySelector('.back-icon');
+      if (backIcon) {
+        backIcon.style.cursor = 'pointer';
+        backIcon.addEventListener('click', function(e) {
+          e.preventDefault();
+          // если открыт в iframe — сообщаем родителю вернуться назад
+          if (window.parent !== window) {
+            window.parent.postMessage('goBack', '*');
+          } else {
+            window.location.href = 'gosu.html';
+          }
+        });
+      }
+
+    });
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>Kaspi.kz</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* =========================
+       PREVIEW SKELETON (shimmer)
+       ========================= */
+    #preview{
+      position: relative;
+      overflow: hidden;
+      touch-action: none; /* для pointer gestures */
+    }
+
+    /* Картинка всегда абсолютная - чтобы не было “вспышки” layout/размера */
+    .doc-img{
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale3d(1,1,1);
+      transition: opacity .18s ease;
+      will-change: transform, opacity;
+      transform-origin: 0 0;
+      user-select: none;
+      -webkit-user-drag: none;
+      display:block;
+      max-width:none;
+      max-height:none;
+    }
+    .doc-img.is-ready{
+      opacity: 1;
+    }
+    .doc-img.no-anim{
+      transition: none !important;
+    }
+
+    /* оверлей поверх preview */
+    .preview-skeleton{
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease;
+    }
+    .preview-skeleton.is-on{
+      opacity: 1;
+      pointer-events: auto; /* блокируем жесты пока грузится */
+    }
+
+    .preview-sk-card{
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 12px;
+      bottom: 12px;
+      border-radius: 12px;
+      background: #ECECF1;
+      overflow: hidden;
+    }
+
+    .preview-sk-card::after{
+      content:"";
+      position:absolute;
+      top:0; left:-55%;
+      height:100%;
+      width:55%;
+      background: linear-gradient(
+        90deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,.55) 50%,
+        rgba(255,255,255,0) 100%
+      );
+      transform: skewX(-15deg);
+      animation: sk-shimmer 1.05s ease-in-out infinite;
+    }
+
+    @keyframes sk-shimmer{
+      0%   { left:-55%; }
+      100% { left:110%; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .preview-sk-card::after{ animation:none; display:none; }
+      .doc-img{ transition:none; opacity:1; }
+    }
+    .rekvizit li{
+  position: relative;
+}
+    
+/* просто увеличиваем картинку, ничего не ломая */
+.copy-icon{
+  width: 24px !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+  </style>
+</head>
+
+<body>
+  <!-- QR MODAL -->
+  <div id="qrOverlay" class="qr-overlay" aria-hidden="true">
+    <div class="qr-backdrop" id="qrBackdrop"></div>
+    <div class="qr-sheet" role="dialog" aria-modal="true" aria-label="Удостоверение личности">
+      <button class="qr-close" id="qrClose" aria-label="Закрыть">×</button>
+      <div class="qr-sheet-header">
+        <h2>Удостоверение личности</h2>
+      </div>
+      <div class="qr-sheet-body">
+        <p class="qr-instruction">Покажите QR-код сотруднику</p>
+        <div class="qr-image-wrap">
+          <img src="./qr (1).png" alt="QR-код" class="qr-image">
+        </div>
+        <p class="qr-or">или скажите код</p>
+        <p class="qr-code">066710</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="container">
+    <div class="header">
+      <div class="title">
+        <img src="./arrow.png" alt="" class="back-icon">
+        <h1 class="text-title">Удостоверение личности</h1>
+      </div>
+
+      <div class="tab">
+        <div class="btntab">
+          <div class="indicator"></div>
+          <input type="radio" id="tab-btn-1" name="tab-btn" checked>
+          <label for="tab-btn-1">Документ</label>
+
+          <input type="radio" id="tab-btn-2" name="tab-btn">
+          <label for="tab-btn-2">Реквизиты</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: ДОКУМЕНТ -->
+    <div id="doc" class="tab-content active">
+      <div class="middle">
+        <div class="img-upload">
+          <div id="upload-container">
+            <input type="file" id="idupload" accept="image/*" style="display:none;">
+            <label for="idupload" id="upload-label">Загрузить</label>
+
+            <div id="preview" aria-label="Предпросмотр документа">
+              <div id="previewSk" class="preview-skeleton" aria-hidden="true">
+                <div class="preview-sk-card"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="btnfooter" id="docbtn">
+            <button id="btnftr1">
+              <img src="./qr.png" alt="" class="qrbtn">
+              Предъявить документ
+            </button>
+
+            <button id="btnftr2" class="share" style="margin-bottom: 20px;">
+              <img src="./upload.png" alt="" class="uploadbtn">
+              Отправить документ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: РЕКВИЗИТЫ -->
+    <div id="req" class="tab-content">
+      <ul class="rekvizit">
+        <li>
+          <span class="atritem">ФИО</span>
+          <input type="text" maxlength="32" spellcheck="false" class="rekitem" id="1" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">ИИН</span>
+          <input type="text" maxlength="12" spellcheck="false" class="rekitem" id="2" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Дата рождения</span>
+          <input type="text" maxlength="10" spellcheck="false" class="rekitem" id="3" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Номер документа</span>
+          <input type="text" maxlength="9" spellcheck="false" class="rekitem" id="4" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Дата выдачи</span>
+          <input type="text" maxlength="10" spellcheck="false" class="rekitem" id="5" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+        <li>
+          <span class="atritem">Срок действия</span>
+          <input type="text" maxlength="10" spellcheck="false" class="rekitem" id="6" style="margin-right: 25px;">
+          <img src="./copy.png" alt="" class="copy-icon">
+        </li>
+      </ul>
+
+      <div class="footer">
+        <div class="btnfooter" id="reqbtn" style="margin-bottom: 150px; margin-top: -150px;">
+          <button id="btnftr2-req" class="share" style="margin-left: auto;">
+            <img src="./upload.png" alt="" class="uploadbtn">
+            Отправить реквизиты
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  if (!window.location.href.includes('spoofer')) {
+    document.addEventListener("DOMContentLoaded", () => {
+
+      // ===== ТАБЫ + ИНДИКАТОР =====
+      const tabBtn1 = document.getElementById("tab-btn-1");
+      const tabBtn2 = document.getElementById("tab-btn-2");
+      const indicator = document.querySelector('.btntab .indicator');
+
+      const doc = document.getElementById("doc");
+      const req = document.getElementById("req");
+
+      function updateIndicator() {
+        if (!indicator) return;
+        indicator.style.transform = tabBtn1.checked ? 'translateX(0%)' : 'translateX(100%)';
+      }
+
+      function setActiveTab() {
+        if (tabBtn1.checked) {
+          doc.classList.add("active");
+          req.classList.remove("active");
+          restoreDocumentIfAny();
+        } else {
+          req.classList.add("active");
+          doc.classList.remove("active");
+          hidePreviewForReq();
+        }
+        updateIndicator();
+      }
+
+      tabBtn1.addEventListener("change", setActiveTab);
+      tabBtn2.addEventListener("change", setActiveTab);
+      updateIndicator();
+
+      // ===== ЗАГРУЗКА + PREVIEW =====
+      const input = document.getElementById("idupload");
+      const preview = document.getElementById("preview");
+      const label = document.getElementById("upload-label");
+
+      // skeleton overlay
+      const previewSk = document.getElementById("previewSk");
+      function skOn(){
+        if (!previewSk) return;
+        previewSk.classList.add('is-on');
+      }
+      function skOff(){
+        if (!previewSk) return;
+        previewSk.classList.remove('is-on');
+      }
+
+      function hidePreviewForReq() {
+        if (label) label.style.display = "none";
+        const img = preview.querySelector("img");
+        if (img) img.remove();
+        skOff();
+      }
+
+      // ===== KASPI-LIKE VIEWER =====
+      let scale = 1;
+      let minScale = 1;
+      const maxScale = 4;
+
+      let tx = 0;
+      let ty = 0;
+
+      let vx = 0;
+      let vy = 0;
+
+      let raf = 0;
+
+      const pointers = new Map();
+      let lastPinchDist = 0;
+
+      function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+      function getLocal(e){
+        const r = preview.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      function apply(img){
+        img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale3d(${scale}, ${scale}, 1)`;
+      }
+
+      function clampPosition(img){
+        const pw = preview.clientWidth || 1;
+        const ph = preview.clientHeight || 1;
+
+        const iw = (img.naturalWidth || 1) * scale;
+        const ih = (img.naturalHeight || 1) * scale;
+
+        if (iw <= pw) {
+          tx = (pw - iw) / 2;
+        } else {
+          const minX = pw - iw;
+          tx = clamp(tx, minX, 0);
+        }
+
+        if (ih <= ph) {
+          ty = 0;
+        } else {
+          const minY = ph - ih;
+          ty = clamp(ty, minY, 0);
+        }
+      }
+
+      function schedule(){
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          const img = preview.querySelector("img");
+          if (!img) return;
+          clampPosition(img);
+          apply(img);
+        });
+      }
+
+      function computeFit(iw, ih){
+        const pw = preview.clientWidth || 1;
+        const ph = preview.clientHeight || 1;
+
+        minScale = Math.min(pw / (iw || 1), ph / (ih || 1));
+        if (!isFinite(minScale) || minScale <= 0) minScale = 1;
+
+        scale = minScale;
+
+        const w = (iw || 1) * scale;
+        tx = (pw - w) / 2;
+        ty = 0;
+      }
+
+      function toImageCoords(px, py){
+        return { ix: (px - tx) / scale, iy: (py - ty) / scale };
+      }
+
+      function startGesture(){
+        const img = preview.querySelector("img");
+        if (!img) return;
+        img.classList.add("no-anim");
+      }
+
+      function endGesture(){
+        const img = preview.querySelector("img");
+        if (!img) return;
+        img.classList.remove("no-anim");
+      }
+
+      function inertia(){
+        const img = preview.querySelector("img");
+        if (!img) return;
+
+        if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) {
+          springBack();
+          return;
+        }
+
+        let decay = 0.92;
+
+        function step(){
+          vx *= decay;
+          vy *= decay;
+
+          tx += vx * 16;
+          ty += vy * 16;
+
+          clampPosition(img);
+          apply(img);
+
+          if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) {
+            springBack();
+            return;
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function springBack(){
+        const img = preview.querySelector("img");
+        if (!img) return;
+        clampPosition(img);
+        apply(img);
+      }
+
+      function bindZoomOnce(){
+        if (preview.dataset.bound === "1") return;
+        preview.dataset.bound = "1";
+
+        preview.addEventListener("pointerdown", (e) => {
+          const img = preview.querySelector("img");
+          if (!img) return;
+          if (previewSk && previewSk.classList.contains('is-on')) return;
+
+          preview.setPointerCapture(e.pointerId);
+
+          const p = getLocal(e);
+          pointers.set(e.pointerId, { x: p.x, y: p.y, t: performance.now() });
+
+          vx = 0; vy = 0;
+          lastPinchDist = 0;
+
+          startGesture();
+        });
+
+        preview.addEventListener("pointermove", (e) => {
+          const img = preview.querySelector("img");
+          if (!img) return;
+          if (!pointers.has(e.pointerId)) return;
+
+          const now = performance.now();
+          const p = getLocal(e);
+
+          const prev = pointers.get(e.pointerId);
+          pointers.set(e.pointerId, { x: p.x, y: p.y, t: now });
+
+          if (pointers.size === 1) {
+            if (scale <= minScale + 0.0001) return;
+
+            const dx = p.x - prev.x;
+            const dy = p.y - prev.y;
+
+            tx += dx;
+            ty += dy;
+
+            const dt = Math.max(8, now - prev.t);
+            vx = dx / dt;
+            vy = dy / dt;
+
+            schedule();
+            return;
+          }
+
+          if (pointers.size === 2) {
+            const pts = [...pointers.values()];
+            const a = pts[0], b = pts[1];
+
+            const midX = (a.x + b.x) / 2;
+            const midY = (a.y + b.y) / 2;
+
+            const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            if (!lastPinchDist) lastPinchDist = dist;
+
+            const factor = dist / lastPinchDist;
+            lastPinchDist = dist;
+
+            const newScale = clamp(scale * factor, minScale, maxScale);
+
+            const { ix, iy } = toImageCoords(midX, midY);
+
+            scale = newScale;
+
+            tx = midX - ix * scale;
+            ty = midY - iy * scale;
+
+            schedule();
+          }
+        });
+
+        function endPointer(e){
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) lastPinchDist = 0;
+
+          if (pointers.size === 0) {
+            endGesture();
+            inertia();
+          }
+        }
+
+        preview.addEventListener("pointerup", endPointer);
+        preview.addEventListener("pointercancel", endPointer);
+
+        preview.addEventListener("wheel", (e) => {
+          const img = preview.querySelector("img");
+          if (!img) return;
+
+          e.preventDefault();
+
+          const r = preview.getBoundingClientRect();
+          const cx = e.clientX - r.left;
+          const cy = e.clientY - r.top;
+
+          const zoom = e.deltaY > 0 ? 0.9 : 1.1;
+          const newScale = clamp(scale * zoom, minScale, maxScale);
+
+          const { ix, iy } = toImageCoords(cx, cy);
+
+          scale = newScale;
+          tx = cx - ix * scale;
+          ty = cy - iy * scale;
+
+          springBack();
+        }, { passive:false });
+      }
+
+      // ===== ВАЖНОЕ: без дерганья/зума при появлении =====
+      function clearPreviewImage(){
+        const old = preview.querySelector("img");
+        if (old) old.remove();
+      }
+
+      async function showImage(src){
+        skOn();
+        clearPreviewImage();
+        if (label) label.style.display = "none";
+
+        // 1) Грузим/декодим вне DOM (чтобы не было флеша размера)
+        const tmp = new Image();
+        tmp.decoding = "async";
+        tmp.src = src;
+
+        try{
+          if (tmp.decode) await tmp.decode();
+        }catch(_e){
+          // ok
+        }
+
+        const iw = tmp.naturalWidth || 1;
+        const ih = tmp.naturalHeight || 1;
+
+        // 2) Считаем scale/tx/ty ДО вставки в DOM
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        computeFit(iw, ih);
+
+        // 3) Вставляем уже готовую картинку, сразу с transform
+        const img = document.createElement("img");
+        img.className = "doc-img";
+        img.alt = "";
+        img.src = src;
+
+        // сразу ставим transform (никаких “мгновенных зумов”)
+        img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale3d(${scale}, ${scale}, 1)`;
+
+        preview.insertBefore(img, previewSk || null);
+
+        // подстрахуем clamp
+        clampPosition(img);
+        apply(img);
+
+        bindZoomOnce();
+
+        // 4) Плавно показываем и убираем скелетон
+        requestAnimationFrame(() => img.classList.add("is-ready"));
+        setTimeout(skOff, 140);
+      }
+
+      function restoreDocumentIfAny() {
+        const saved = localStorage.getItem("uploadedImage");
+        if (saved) {
+          showImage(saved);
+        } else {
+          if (label) label.style.display = "inline-block";
+          clearPreviewImage();
+          skOff();
+        }
+      }
+
+      // старт
+      tabBtn1.checked = true;
+      setActiveTab();
+
+      // upload
+      input.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+
+        skOn();
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const src = e.target.result;
+          localStorage.setItem("uploadedImage", src);
+          showImage(src);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // реквизиты сохраняем
+      document.querySelectorAll('.rekvizit input').forEach((inp, index) => {
+        const saved = localStorage.getItem('rekvizit' + index);
+        if (saved) inp.value = saved;
+        inp.addEventListener('input', () => {
+          localStorage.setItem('rekvizit' + index, inp.value);
+        });
+      });
+
+      // ===== QR MODAL =====
+      const openBtn = document.querySelector('#btnftr1');
+      const overlay = document.getElementById('qrOverlay');
+      const closeBtn = document.getElementById('qrClose');
+      const backdrop = document.getElementById('qrBackdrop');
+
+      // ===== RANDOM QR CODE (ВСЕГДА РАНДОМНЫЙ) =====
+      const qrCodeEl = document.querySelector('.qr-code');
+
+      function genQrCode(len = 6){
+        let s = "";
+        for (let i = 0; i < len; i++) s += Math.floor(Math.random() * 10);
+        return s;
+      }
+
+      function setQrCode(){
+        if (!qrCodeEl) return;
+        qrCodeEl.textContent = genQrCode(6);
+      }
+
+      // сгенерить сразу при загрузке
+      setQrCode();
+
+      if (openBtn && overlay) {
+        openBtn.addEventListener('click', function(e){
+          e.preventDefault();
+          setQrCode(); // каждый раз новый код при открытии
+          overlay.style.display = 'block';
+          setTimeout(() => {
+            overlay.classList.add('open');
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+          }, 10);
+        });
+
+        function closeModal() {
+          overlay.classList.remove('open');
+          overlay.setAttribute('aria-hidden', 'true');
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+          }, 300);
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+        backdrop.addEventListener('click', closeModal);
+
+        document.addEventListener('keydown', function(e){
+          if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+        });
+      }
+
+      // ===== SHARE =====
+      document.querySelectorAll('#btnftr2, #btnftr2-req').forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: "тг:KaspiAdd",
+                text: "переходи",
+                url: window.location.href
+              });
+            } catch (err) {
+              console.log("Ошибка", err);
+            }
+          } else {
+            alert("Ваш браузер не поддерживает данную функцию");
+          }
+        });
+      });
+
+      // ===== BACK =====
+      const backIcon = document.querySelector('.back-icon');
+      if (backIcon) {
+        backIcon.style.cursor = 'pointer';
+        backIcon.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (window.parent !== window) {
+            window.parent.postMessage('goBack', '*');
+          } else {
+            window.location.href = 'gosu.html';
+          }
+        });
+      }
+
+    });
+  }
+  </script>
+</body>
+</html>
